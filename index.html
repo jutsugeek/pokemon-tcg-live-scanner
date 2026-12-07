@@ -134,13 +134,11 @@
         colecaoSelect.appendChild(opt);
       });
     }
-    async function loadCollectionsFromSheet() {
+    function loadCollectionsFromSheet() {
       const url = appsScriptInput.value.trim();
       if (!url) return;
-      try {
-        const res = await fetch(url + '?nocache=' + Date.now(), { method: 'GET', redirect: 'follow' });
-        const text = await res.text();
-        const data = JSON.parse(text);
+      const callbackName = 'tcgCollectionsCallback_' + Date.now();
+      window[callbackName] = function(data) {
         if (data.collections && data.collections.length) {
           colecaoSelect.innerHTML = '';
           data.collections.forEach(name => {
@@ -151,9 +149,16 @@
           });
           showToast('Coleções carregadas da planilha');
         }
-      } catch (err) {
-        console.error('Erro ao carregar coleções:', err);
-      }
+        delete window[callbackName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const script = document.createElement('script');
+      script.src = url + '?callback=' + callbackName + '&t=' + Date.now();
+      script.onerror = function() {
+        console.error('Erro ao carregar coleções');
+        delete window[callbackName];
+      };
+      document.head.appendChild(script);
     }
     populateCollections();
     appsScriptInput.value = localStorage.getItem(APPS_SCRIPT_KEY) || '';
