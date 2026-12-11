@@ -251,27 +251,23 @@
       if (isScanning) return;
       const url = appsScriptInput.value.trim();
       if (!url) { showToast('Cole a URL do Apps Script primeiro!', true); return; }
-      if (html5QrCode) {
-        try { await html5QrCode.stop(); } catch(e) {}
-        try { html5QrCode.clear(); } catch(e) {}
-      }
-      html5QrCode = new Html5Qrcode('reader');
-      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
       try {
+        if (html5QrCode) {
+          try { await html5QrCode.stop(); } catch(e) {}
+          try { html5QrCode.clear(); } catch(e) {}
+          html5QrCode = null;
+        }
+        html5QrCode = new Html5Qrcode('reader');
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
         await html5QrCode.start({ facingMode: 'environment' }, config, onScanSuccess, onScanFailure);
         isScanning = true;
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
-        try {
-          const videoTrack = html5QrCode.getRunningTrack ? html5QrCode.getRunningTrack() : null;
-          if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
-            await videoTrack.applyConstraints({ advanced: [{ zoom: 2 }] });
-          }
-        } catch (zoomErr) {}
       } catch (err) {
-        statusEl.textContent = 'Erro ao acessar câmera: ' + err;
-        showToast('Permita o acesso à câmera', true);
+        statusEl.textContent = 'Erro ao acessar câmera';
+        showToast('Permita o acesso à câmera e tente novamente', true);
+        html5QrCode = null;
       }
     }
     async function stopScanner() {
