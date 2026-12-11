@@ -264,6 +264,14 @@
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
+        setTimeout(async () => {
+          try {
+            const track = html5QrCode.getRunningTrack ? html5QrCode.getRunningTrack() : null;
+            if (track && track.applyConstraints) {
+              await track.applyConstraints({ advanced: [{ zoom: 2 }] });
+            }
+          } catch (e) {}
+        }, 800);
       } catch (err) {
         statusEl.textContent = 'Erro ao acessar câmera';
         showToast('Permita o acesso à câmera e tente novamente', true);
@@ -282,7 +290,6 @@
     }
     startBtn.addEventListener('click', startScanner);
     stopBtn.addEventListener('click', stopScanner);
-    // Service worker desativado temporariamente
   </script>
 </body>
 </html>
