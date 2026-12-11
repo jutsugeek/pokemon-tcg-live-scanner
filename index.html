@@ -91,6 +91,11 @@
   <div class="scanner-container">
     <div id="reader"></div>
     <div class="status" id="status">Aguardando câmera...</div>
+    <div id="zoomControls" style="display:none; text-align:center; margin-top:10px;">
+      <button class="btn" id="zoomOut" style="width:60px; display:inline-block; margin:0 8px; background:#334155;">−</button>
+      <span id="zoomLevel" style="font-size:1.1rem; font-weight:600;">1.0x</span>
+      <button class="btn" id="zoomIn" style="width:60px; display:inline-block; margin:0 8px; background:#334155;">+</button>
+    </div>
   </div>
   <button class="btn btn-primary" id="startBtn">Iniciar Câmera</button>
   <button class="btn btn-secondary hidden" id="stopBtn">Parar Câmera</button>
@@ -108,6 +113,7 @@
     let html5QrCode = null;
     let isScanning = false;
     let scanCooldown = false;
+    let currentZoom = 1;
     const colecaoSelect = document.getElementById('colecao');
     const appsScriptInput = document.getElementById('appsScriptUrl');
     const statusEl = document.getElementById('status');
@@ -117,6 +123,10 @@
     const stopBtn = document.getElementById('stopBtn');
     const addColecaoBtn = document.getElementById('addColecaoBtn');
     const novaColecaoInput = document.getElementById('novaColecao');
+    const zoomControls = document.getElementById('zoomControls');
+    const zoomLevelEl = document.getElementById('zoomLevel');
+    const zoomInBtn = document.getElementById('zoomIn');
+    const zoomOutBtn = document.getElementById('zoomOut');
     function loadCollections() {
       const saved = JSON.parse(localStorage.getItem(COLLECTIONS_KEY) || 'null');
       return saved || DEFAULT_COLLECTIONS;
@@ -201,6 +211,21 @@
     function isAlreadyScanned(code) {
       return scannedCodes.has(code);
     }
+    async function applyZoom(level) {
+      if (!html5QrCode || !isScanning) return;
+      try {
+        const track = html5QrCode.getRunningTrack ? html5QrCode.getRunningTrack() : null;
+        if (!track) return;
+        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+        const maxZoom = capabilities.zoom?.max || 4;
+        const minZoom = capabilities.zoom?.min || 1;
+        currentZoom = Math.max(minZoom, Math.min(maxZoom, level));
+        await track.applyConstraints({ advanced: [{ zoom: currentZoom }] });
+        zoomLevelEl.textContent = currentZoom.toFixed(1) + 'x';
+      } catch (e) {}
+    }
+    zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.5));
+    zoomOutBtn.addEventListener('click', () => applyZoom(currentZoom - 0.5));
     async function saveToSheet(code, colecao) {
       const url = appsScriptInput.value.trim();
       if (!url) { showToast('Configure a URL do Apps Script primeiro!', true); return false; }
@@ -264,14 +289,9 @@
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
-        setTimeout(async () => {
-          try {
-            const track = html5QrCode.getRunningTrack ? html5QrCode.getRunningTrack() : null;
-            if (track && track.applyConstraints) {
-              await track.applyConstraints({ advanced: [{ zoom: 2 }] });
-            }
-          } catch (e) {}
-        }, 800);
+        zoomControls.style.display = 'block';
+        currentZoom = 1;
+        zoomLevelEl.textContent = '1.0x';
       } catch (err) {
         statusEl.textContent = 'Erro ao acessar câmera';
         showToast('Permita o acesso à câmera e tente novamente', true);
@@ -286,6 +306,7 @@
         statusEl.textContent = 'Câmera parada';
         startBtn.classList.remove('hidden');
         stopBtn.classList.add('hidden');
+        zoomControls.style.display = 'none';
       }
     }
     startBtn.addEventListener('click', startScanner);
