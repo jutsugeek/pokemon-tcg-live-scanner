@@ -212,17 +212,21 @@
       return scannedCodes.has(code);
     }
     async function applyZoom(level) {
-      if (!html5QrCode || !isScanning) return;
+      if (!isScanning) return;
       try {
-        const track = html5QrCode.getRunningTrack ? html5QrCode.getRunningTrack() : null;
+        const video = document.querySelector('#reader video');
+        if (!video || !video.srcObject) return;
+        const track = video.srcObject.getVideoTracks()[0];
         if (!track) return;
         const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-        const maxZoom = capabilities.zoom?.max || 4;
+        const maxZoom = capabilities.zoom?.max || 5;
         const minZoom = capabilities.zoom?.min || 1;
         currentZoom = Math.max(minZoom, Math.min(maxZoom, level));
         await track.applyConstraints({ advanced: [{ zoom: currentZoom }] });
         zoomLevelEl.textContent = currentZoom.toFixed(1) + 'x';
-      } catch (e) {}
+      } catch (e) {
+        console.log('Zoom não suportado neste aparelho');
+      }
     }
     zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.5));
     zoomOutBtn.addEventListener('click', () => applyZoom(currentZoom - 0.5));
