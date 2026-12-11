@@ -252,15 +252,25 @@
       const url = appsScriptInput.value.trim();
       if (!url) { showToast('Cole a URL do Apps Script primeiro!', true); return; }
       html5QrCode = new Html5Qrcode('reader');
+      const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+      const cameraConstraints = { facingMode: 'environment', advanced: [{ zoom: 2 }] };
       try {
-        await html5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess, onScanFailure);
+        await html5QrCode.start(cameraConstraints, config, onScanSuccess, onScanFailure);
         isScanning = true;
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
         stopBtn.classList.remove('hidden');
       } catch (err) {
-        statusEl.textContent = 'Erro ao acessar câmera: ' + err;
-        showToast('Permita o acesso à câmera', true);
+        try {
+          await html5QrCode.start({ facingMode: 'environment' }, config, onScanSuccess, onScanFailure);
+          isScanning = true;
+          statusEl.textContent = 'Aponte para o QR do código...';
+          startBtn.classList.add('hidden');
+          stopBtn.classList.remove('hidden');
+        } catch (err2) {
+          statusEl.textContent = 'Erro ao acessar câmera: ' + err2;
+          showToast('Permita o acesso à câmera', true);
+        }
       }
     }
     async function stopScanner() {
