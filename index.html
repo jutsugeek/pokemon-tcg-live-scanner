@@ -49,6 +49,7 @@
     }
     select:focus, input:focus { border-color: #38bdf8; }
     #reader { width: 100%; border-radius: 12px; overflow: hidden; }
+    #reader video { transition: transform 0.15s ease; }
     .status { text-align: center; padding: 10px; font-size: 0.95rem; color: #94a3b8; }
     .toast {
       position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
@@ -211,21 +212,15 @@
     function isAlreadyScanned(code) {
       return scannedCodes.has(code);
     }
-    async function applyZoom(level) {
+    function applyZoom(level) {
       if (!isScanning) return;
-      try {
-        const video = document.querySelector('#reader video');
-        if (!video || !video.srcObject) return;
-        const track = video.srcObject.getVideoTracks()[0];
-        if (!track) return;
-        const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-        const maxZoom = capabilities.zoom?.max || 5;
-        const minZoom = capabilities.zoom?.min || 1;
-        currentZoom = Math.max(minZoom, Math.min(maxZoom, level));
-        await track.applyConstraints({ advanced: [{ zoom: currentZoom }] });
-        zoomLevelEl.textContent = currentZoom.toFixed(1) + 'x';
-      } catch (e) {
-        console.log('Zoom não suportado neste aparelho');
+      currentZoom = Math.max(1, Math.min(4, level));
+      zoomLevelEl.textContent = currentZoom.toFixed(1) + 'x';
+      const video = document.querySelector('#reader video');
+      if (video) {
+        video.style.transform = 'scale(' + currentZoom + ')';
+        video.style.transformOrigin = 'center center';
+        video.style.transition = 'transform 0.15s ease';
       }
     }
     zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.5));
@@ -311,6 +306,8 @@
         startBtn.classList.remove('hidden');
         stopBtn.classList.add('hidden');
         zoomControls.style.display = 'none';
+        const video = document.querySelector('#reader video');
+        if (video) video.style.transform = 'scale(1)';
       }
     }
     startBtn.addEventListener('click', startScanner);
