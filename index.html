@@ -143,8 +143,12 @@
         devices.forEach((device, index) => {
           const opt = document.createElement('option');
           opt.value = device.id;
-          opt.textContent = device.label || ('Câmera ' + (index + 1));
+          const label = device.label || ('Câmera ' + (index + 1));
+          opt.textContent = label;
           cameraSelect.appendChild(opt);
+          if (label.toLowerCase().includes('camera 0') && label.toLowerCase().includes('back')) {
+            opt.selected = true;
+          }
         });
       } catch (e) {
         console.log('Não foi possível listar câmeras');
