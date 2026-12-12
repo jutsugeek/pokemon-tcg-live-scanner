@@ -217,7 +217,7 @@
     }
     function applyZoom(level) {
       if (!isScanning) return;
-      currentZoom = Math.max(1, Math.min(4, level));
+      currentZoom = Math.max(1, Math.min(3, level));
       zoomLevelEl.textContent = currentZoom.toFixed(1) + 'x';
       const video = document.querySelector('#reader video');
       if (video) {
@@ -241,8 +241,8 @@
         flashOn = false;
       }
     }
-    zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.5));
-    zoomOutBtn.addEventListener('click', () => applyZoom(currentZoom - 0.5));
+    zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.3));
+    zoomOutBtn.addEventListener('click', () => applyZoom(currentZoom - 0.3));
     flashBtn.addEventListener('click', toggleFlash);
     async function saveToSheet(code, colecao) {
       const url = appsScriptInput.value.trim();
@@ -301,8 +301,17 @@
           html5QrCode = null;
         }
         html5QrCode = new Html5Qrcode('reader');
-        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
-        await html5QrCode.start({ facingMode: 'environment' }, config, onScanSuccess, onScanFailure);
+        const config = { 
+          fps: 15, 
+          qrbox: { width: 280, height: 280 },
+          aspectRatio: 1.0
+        };
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          config,
+          onScanSuccess,
+          onScanFailure
+        );
         isScanning = true;
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
