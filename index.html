@@ -96,6 +96,7 @@
       <button class="btn" id="zoomOut" style="width:60px; display:inline-block; margin:0 8px; background:#334155;">−</button>
       <span id="zoomLevel" style="font-size:1.1rem; font-weight:600;">1.0x</span>
       <button class="btn" id="zoomIn" style="width:60px; display:inline-block; margin:0 8px; background:#334155;">+</button>
+      <button class="btn" id="flashBtn" style="width:auto; padding:10px 16px; display:inline-block; margin-left:12px; background:#f59e0b; color:#0f172a;">Flash</button>
     </div>
   </div>
   <button class="btn btn-primary" id="startBtn">Iniciar Câmera</button>
@@ -115,6 +116,7 @@
     let isScanning = false;
     let scanCooldown = false;
     let currentZoom = 1;
+    let flashOn = false;
     const colecaoSelect = document.getElementById('colecao');
     const appsScriptInput = document.getElementById('appsScriptUrl');
     const statusEl = document.getElementById('status');
@@ -128,6 +130,7 @@
     const zoomLevelEl = document.getElementById('zoomLevel');
     const zoomInBtn = document.getElementById('zoomIn');
     const zoomOutBtn = document.getElementById('zoomOut');
+    const flashBtn = document.getElementById('flashBtn');
     function loadCollections() {
       const saved = JSON.parse(localStorage.getItem(COLLECTIONS_KEY) || 'null');
       return saved || DEFAULT_COLLECTIONS;
@@ -220,11 +223,27 @@
       if (video) {
         video.style.transform = 'scale(' + currentZoom + ')';
         video.style.transformOrigin = 'center center';
-        video.style.transition = 'transform 0.15s ease';
+      }
+    }
+    async function toggleFlash() {
+      if (!isScanning) return;
+      try {
+        const video = document.querySelector('#reader video');
+        if (!video || !video.srcObject) return;
+        const track = video.srcObject.getVideoTracks()[0];
+        if (!track) return;
+        flashOn = !flashOn;
+        await track.applyConstraints({ advanced: [{ torch: flashOn }] });
+        flashBtn.style.background = flashOn ? '#fbbf24' : '#f59e0b';
+        flashBtn.textContent = flashOn ? 'Flash ON' : 'Flash';
+      } catch (e) {
+        showToast('Flash não disponível neste celular', true);
+        flashOn = false;
       }
     }
     zoomInBtn.addEventListener('click', () => applyZoom(currentZoom + 0.5));
     zoomOutBtn.addEventListener('click', () => applyZoom(currentZoom - 0.5));
+    flashBtn.addEventListener('click', toggleFlash);
     async function saveToSheet(code, colecao) {
       const url = appsScriptInput.value.trim();
       if (!url) { showToast('Configure a URL do Apps Script primeiro!', true); return false; }
@@ -291,6 +310,9 @@
         zoomControls.style.display = 'block';
         currentZoom = 1;
         zoomLevelEl.textContent = '1.0x';
+        flashOn = false;
+        flashBtn.textContent = 'Flash';
+        flashBtn.style.background = '#f59e0b';
       } catch (err) {
         statusEl.textContent = 'Erro ao acessar câmera';
         showToast('Permita o acesso à câmera e tente novamente', true);
