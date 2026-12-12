@@ -82,6 +82,10 @@
   <div class="config">
     <label for="appsScriptUrl">URL do Apps Script (Web App)</label>
     <input type="text" id="appsScriptUrl" placeholder="Cole aqui a URL do Web App do Google Apps Script">
+    <label for="cameraSelect" style="margin-top:12px">Câmera</label>
+    <select id="cameraSelect">
+      <option value="">Automático (traseira)</option>
+    </select>
     <label for="colecao" style="margin-top:12px">Coleção</label>
     <select id="colecao"></select>
     <div style="display:flex; gap:8px; margin-top:8px;">
@@ -131,6 +135,22 @@
     const zoomInBtn = document.getElementById('zoomIn');
     const zoomOutBtn = document.getElementById('zoomOut');
     const flashBtn = document.getElementById('flashBtn');
+    const cameraSelect = document.getElementById('cameraSelect');
+    async function loadCameras() {
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        cameraSelect.innerHTML = '<option value="">Automático (traseira)</option>';
+        devices.forEach((device, index) => {
+          const opt = document.createElement('option');
+          opt.value = device.id;
+          opt.textContent = device.label || ('Câmera ' + (index + 1));
+          cameraSelect.appendChild(opt);
+        });
+      } catch (e) {
+        console.log('Não foi possível listar câmeras');
+      }
+    }
+    loadCameras();
     function loadCollections() {
       const saved = JSON.parse(localStorage.getItem(COLLECTIONS_KEY) || 'null');
       return saved || DEFAULT_COLLECTIONS;
@@ -301,17 +321,10 @@
           html5QrCode = null;
         }
         html5QrCode = new Html5Qrcode('reader');
-        const config = { 
-          fps: 15, 
-          qrbox: { width: 280, height: 280 },
-          aspectRatio: 1.0
-        };
-        await html5QrCode.start(
-          { facingMode: 'environment' },
-          config,
-          onScanSuccess,
-          onScanFailure
-        );
+        const config = { fps: 15, qrbox: { width: 280, height: 280 } };
+        const selectedCamera = cameraSelect.value;
+        const cameraConfig = selectedCamera ? selectedCamera : { facingMode: 'environment' };
+        await html5QrCode.start(cameraConfig, config, onScanSuccess, onScanFailure);
         isScanning = true;
         statusEl.textContent = 'Aponte para o QR do código...';
         startBtn.classList.add('hidden');
